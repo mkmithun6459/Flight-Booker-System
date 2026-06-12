@@ -3,20 +3,38 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SkyBook Airline Reservation System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: flights
+    description: Flight operations
+  - name: airports
+    description: Airport operations
+  - name: aircraft
+    description: Aircraft operations
+  - name: bookings
+    description: Booking operations
+  - name: payments
+    description: Payment operations
+  - name: tickets
+    description: Ticket operations
+  - name: users
+    description: User management (admin)
+  - name: reports
+    description: Analytics and reporting (admin)
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +42,1252 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── AUTH ───────────────────────────────────────────────────────────────────
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserRegisterInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserLoginInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/profile:
+    patch:
+      operationId: updateProfile
+      tags: [auth]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      summary: Change password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── AIRPORTS ────────────────────────────────────────────────────────────────
+  /airports:
+    get:
+      operationId: listAirports
+      tags: [airports]
+      summary: List all airports
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Airport"
+    post:
+      operationId: createAirport
+      tags: [airports]
+      summary: Create airport (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AirportInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Airport"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /airports/{id}:
+    get:
+      operationId: getAirport
+      tags: [airports]
+      summary: Get airport by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Airport"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── AIRCRAFT ────────────────────────────────────────────────────────────────
+  /aircraft:
+    get:
+      operationId: listAircraft
+      tags: [aircraft]
+      summary: List all aircraft
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Aircraft"
+    post:
+      operationId: createAircraft
+      tags: [aircraft]
+      summary: Create aircraft (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AircraftInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Aircraft"
+
+  /aircraft/{id}:
+    get:
+      operationId: getAircraft
+      tags: [aircraft]
+      summary: Get aircraft by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Aircraft"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateAircraft
+      tags: [aircraft]
+      summary: Update aircraft (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AircraftUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Aircraft"
+    delete:
+      operationId: deleteAircraft
+      tags: [aircraft]
+      summary: Delete aircraft (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── FLIGHTS ─────────────────────────────────────────────────────────────────
+  /flights:
+    get:
+      operationId: searchFlights
+      tags: [flights]
+      summary: Search / list flights
+      parameters:
+        - name: origin
+          in: query
+          schema:
+            type: string
+        - name: destination
+          in: query
+          schema:
+            type: string
+        - name: date
+          in: query
+          schema:
+            type: string
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+        - name: airline
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FlightWithDetails"
+    post:
+      operationId: createFlight
+      tags: [flights]
+      summary: Create flight (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlightInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlightWithDetails"
+
+  /flights/{id}:
+    get:
+      operationId: getFlight
+      tags: [flights]
+      summary: Get flight details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlightWithDetails"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateFlight
+      tags: [flights]
+      summary: Update flight (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlightUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlightWithDetails"
+    delete:
+      operationId: deleteFlight
+      tags: [flights]
+      summary: Delete flight (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /flights/{id}/seats:
+    get:
+      operationId: getFlightSeats
+      tags: [flights]
+      summary: Get available seats for a flight
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Seat"
+
+  # ─── BOOKINGS ────────────────────────────────────────────────────────────────
+  /bookings:
+    get:
+      operationId: listBookings
+      tags: [bookings]
+      summary: List user's bookings (or all bookings for admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BookingWithDetails"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create a booking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingWithDetails"
+        "400":
+          description: Seat not available or validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Seat already booked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get booking details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingWithDetails"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bookings/{id}/cancel:
+    post:
+      operationId: cancelBooking
+      tags: [bookings]
+      summary: Cancel a booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingWithDetails"
+        "400":
+          description: Cannot cancel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── PAYMENTS ────────────────────────────────────────────────────────────────
+  /payments:
+    post:
+      operationId: processPayment
+      tags: [payments]
+      summary: Process payment (mock)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "400":
+          description: Payment failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /payments/{id}:
+    get:
+      operationId: getPayment
+      tags: [payments]
+      summary: Get payment status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── TICKETS ─────────────────────────────────────────────────────────────────
+  /tickets/{bookingId}:
+    get:
+      operationId: getTicket
+      tags: [tickets]
+      summary: Get ticket for a booking
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── ADMIN: USERS ─────────────────────────────────────────────────────────────
+  /admin/users:
+    get:
+      operationId: adminListUsers
+      tags: [users]
+      summary: List all users (admin)
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: role
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /admin/users/{id}:
+    get:
+      operationId: adminGetUser
+      tags: [users]
+      summary: Get user details (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: adminUpdateUser
+      tags: [users]
+      summary: Update user (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: adminDeleteUser
+      tags: [users]
+      summary: Deactivate user (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # ─── ADMIN: REPORTS ──────────────────────────────────────────────────────────
+  /admin/reports/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [reports]
+      summary: Dashboard KPI summary (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /admin/reports/revenue:
+    get:
+      operationId: getRevenueReport
+      tags: [reports]
+      summary: Revenue report (admin)
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          schema:
+            type: string
+        - name: groupBy
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RevenueDataPoint"
+
+  /admin/reports/occupancy:
+    get:
+      operationId: getOccupancyReport
+      tags: [reports]
+      summary: Flight occupancy report (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OccupancyDataPoint"
+
+  /admin/reports/popular-routes:
+    get:
+      operationId: getPopularRoutes
+      tags: [reports]
+      summary: Most popular routes (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RouteStats"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    # ─── AUTH ─────────────────────────────────────────────────────────────────
+    UserRegisterInput:
+      type: object
+      required: [email, password, firstName, lastName]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+
+    UserLoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    ProfileUpdate:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+
+    ChangePasswordInput:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 6
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, email, firstName, lastName, role, isActive, createdAt]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        role:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    AdminUserUpdate:
+      type: object
+      properties:
+        role:
+          type: string
+        isActive:
+          type: boolean
+        firstName:
+          type: string
+        lastName:
+          type: string
+
+    # ─── AIRPORT ──────────────────────────────────────────────────────────────
+    Airport:
+      type: object
+      required: [id, iataCode, name, city, country]
+      properties:
+        id:
+          type: string
+        iataCode:
+          type: string
+        name:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        timezone:
+          type: ["string", "null"]
+
+    AirportInput:
+      type: object
+      required: [iataCode, name, city, country]
+      properties:
+        iataCode:
+          type: string
+        name:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        timezone:
+          type: string
+
+    # ─── AIRCRAFT ─────────────────────────────────────────────────────────────
+    Aircraft:
+      type: object
+      required: [id, registration, model, totalSeats]
+      properties:
+        id:
+          type: string
+        registration:
+          type: string
+        model:
+          type: string
+        totalSeats:
+          type: integer
+        manufacturer:
+          type: ["string", "null"]
+
+    AircraftInput:
+      type: object
+      required: [registration, model, totalSeats]
+      properties:
+        registration:
+          type: string
+        model:
+          type: string
+        totalSeats:
+          type: integer
+        manufacturer:
+          type: string
+
+    AircraftUpdate:
+      type: object
+      properties:
+        registration:
+          type: string
+        model:
+          type: string
+        totalSeats:
+          type: integer
+        manufacturer:
+          type: string
+
+    # ─── SEAT ─────────────────────────────────────────────────────────────────
+    Seat:
+      type: object
+      required: [id, flightId, seatNumber, class, isAvailable, price]
+      properties:
+        id:
+          type: string
+        flightId:
+          type: string
+        seatNumber:
+          type: string
+        class:
+          type: string
+        isAvailable:
+          type: boolean
+        price:
+          type: number
+
+    # ─── FLIGHT ───────────────────────────────────────────────────────────────
+    FlightInput:
+      type: object
+      required: [flightNumber, aircraftId, originId, destinationId, departureTime, arrivalTime, basePrice, airline]
+      properties:
+        flightNumber:
+          type: string
+        aircraftId:
+          type: string
+        originId:
+          type: string
+        destinationId:
+          type: string
+        departureTime:
+          type: string
+        arrivalTime:
+          type: string
+        basePrice:
+          type: number
+        airline:
+          type: string
+        status:
+          type: string
+
+    FlightUpdate:
+      type: object
+      properties:
+        flightNumber:
+          type: string
+        aircraftId:
+          type: string
+        originId:
+          type: string
+        destinationId:
+          type: string
+        departureTime:
+          type: string
+        arrivalTime:
+          type: string
+        basePrice:
+          type: number
+        airline:
+          type: string
+        status:
+          type: string
+
+    FlightWithDetails:
+      type: object
+      required: [id, flightNumber, airline, status, basePrice, departureTime, arrivalTime, origin, destination, aircraft, availableSeats, totalSeats]
+      properties:
+        id:
+          type: string
+        flightNumber:
+          type: string
+        airline:
+          type: string
+        status:
+          type: string
+        basePrice:
+          type: number
+        departureTime:
+          type: string
+        arrivalTime:
+          type: string
+        origin:
+          $ref: "#/components/schemas/Airport"
+        destination:
+          $ref: "#/components/schemas/Airport"
+        aircraft:
+          $ref: "#/components/schemas/Aircraft"
+        availableSeats:
+          type: integer
+        totalSeats:
+          type: integer
+        durationMinutes:
+          type: integer
+
+    # ─── BOOKING ──────────────────────────────────────────────────────────────
+    PassengerInfo:
+      type: object
+      required: [firstName, lastName]
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: ["string", "null"]
+        passportNumber:
+          type: ["string", "null"]
+        nationality:
+          type: ["string", "null"]
+
+    BookingInput:
+      type: object
+      required: [flightId, seatId, passenger]
+      properties:
+        flightId:
+          type: string
+        seatId:
+          type: string
+        passenger:
+          $ref: "#/components/schemas/PassengerInfo"
+
+    BookingWithDetails:
+      type: object
+      required: [id, bookingRef, status, totalAmount, createdAt, flight, seat, passenger]
+      properties:
+        id:
+          type: string
+        bookingRef:
+          type: string
+        status:
+          type: string
+        totalAmount:
+          type: number
+        createdAt:
+          type: string
+        flight:
+          $ref: "#/components/schemas/FlightWithDetails"
+        seat:
+          $ref: "#/components/schemas/Seat"
+        passenger:
+          $ref: "#/components/schemas/PassengerInfo"
+        payment:
+          $ref: "#/components/schemas/Payment"
+        ticket:
+          $ref: "#/components/schemas/Ticket"
+
+    # ─── PAYMENT ──────────────────────────────────────────────────────────────
+    PaymentInput:
+      type: object
+      required: [bookingId, amount, method, cardNumber, cardHolder, expiryDate, cvv]
+      properties:
+        bookingId:
+          type: string
+        amount:
+          type: number
+        method:
+          type: string
+        cardNumber:
+          type: string
+        cardHolder:
+          type: string
+        expiryDate:
+          type: string
+        cvv:
+          type: string
+
+    Payment:
+      type: object
+      required: [id, bookingId, amount, currency, status, method]
+      properties:
+        id:
+          type: string
+        bookingId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+        method:
+          type: string
+        transactionRef:
+          type: ["string", "null"]
+        paidAt:
+          type: ["string", "null"]
+
+    # ─── TICKET ───────────────────────────────────────────────────────────────
+    Ticket:
+      type: object
+      required: [id, bookingId, ticketNumber, issuedAt]
+      properties:
+        id:
+          type: string
+        bookingId:
+          type: string
+        ticketNumber:
+          type: string
+        qrCode:
+          type: ["string", "null"]
+        issuedAt:
+          type: string
+
+    # ─── REPORTS ──────────────────────────────────────────────────────────────
+    DashboardStats:
+      type: object
+      required: [totalBookings, totalRevenue, totalFlights, totalUsers, recentBookings, bookingsByStatus, upcomingFlights]
+      properties:
+        totalBookings:
+          type: integer
+        totalRevenue:
+          type: number
+        totalFlights:
+          type: integer
+        totalUsers:
+          type: integer
+        recentBookings:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingWithDetails"
+        bookingsByStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusCount"
+        upcomingFlights:
+          type: array
+          items:
+            $ref: "#/components/schemas/FlightWithDetails"
+
+    StatusCount:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+
+    RevenueDataPoint:
+      type: object
+      required: [period, revenue, bookings]
+      properties:
+        period:
+          type: string
+        revenue:
+          type: number
+        bookings:
+          type: integer
+
+    OccupancyDataPoint:
+      type: object
+      required: [flightNumber, airline, route, totalSeats, bookedSeats, occupancyRate]
+      properties:
+        flightNumber:
+          type: string
+        airline:
+          type: string
+        route:
+          type: string
+        totalSeats:
+          type: integer
+        bookedSeats:
+          type: integer
+        occupancyRate:
+          type: number
+
+    RouteStats:
+      type: object
+      required: [origin, destination, bookings, revenue]
+      properties:
+        origin:
+          type: string
+        destination:
+          type: string
+        bookings:
+          type: integer
+        revenue:
+          type: number
